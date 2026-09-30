@@ -32,8 +32,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.mark2day.eams.ui.CyanGradientButton
-import com.mark2day.eams.ui.DarkBgGradient
 import com.mark2day.eams.ui.theme.EAMSTheme
+
+private val DashboardBackground = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF003447),
+        Color(0xFF00465A),
+        Color(0xFF062B3D)
+    )
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,15 +141,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF003447),
-                        Color(0xFF00465A),
-                        Color(0xFF062B3D)
-                    )
-                )
-            )
+            .background(DashboardBackground)
     ) {
         // Background abstract glowing waves at top
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -322,7 +321,7 @@ fun LeaveScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBgGradient)
+            .background(DashboardBackground)
     ) {
         Spacer(modifier = Modifier.height(32.dp))
         Box(
@@ -467,7 +466,7 @@ fun HistoryScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBgGradient)
+            .background(DashboardBackground)
     ) {
         Spacer(modifier = Modifier.height(32.dp))
         Box(
@@ -533,7 +532,7 @@ fun NoticesScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBgGradient)
+            .background(DashboardBackground)
     ) {
         Spacer(modifier = Modifier.height(32.dp))
         Box(
@@ -657,7 +656,7 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBgGradient),
+            .background(DashboardBackground),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(32.dp))

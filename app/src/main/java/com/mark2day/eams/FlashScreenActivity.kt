@@ -1,10 +1,13 @@
 package com.mark2day.eams
 
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,11 +34,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.mark2day.eams.ui.AuthBackground
 import com.mark2day.eams.ui.theme.EAMSTheme
 import kotlinx.coroutines.delay
 
 class FlashScreenActivity : ComponentActivity() {
+    private var locationPermissionDenied by mutableStateOf(false)
+
+    private val locationPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+            openLogin()
+        } else {
+            locationPermissionDenied = true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -42,18 +59,42 @@ class FlashScreenActivity : ComponentActivity() {
         setContent {
             EAMSTheme {
                 FlashScreenContent(
+                    permissionDenied = locationPermissionDenied,
+                    onRetryPermission = ::requestLocationPermission,
                     onTimeout = {
-                        startActivity(Intent(this, LoginActivity::class.java))
-                        finish()
+                        if (hasFineLocationPermission()) openLogin() else requestLocationPermission()
                     }
                 )
             }
         }
     }
+
+    private fun hasFineLocationPermission() = ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestLocationPermission() {
+        locationPermissionRequest.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
+
+    private fun openLogin() {
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
+    }
 }
 
 @Composable
-fun FlashScreenContent(onTimeout: () -> Unit = {}) {
+fun FlashScreenContent(
+    onTimeout: () -> Unit = {},
+    permissionDenied: Boolean = false,
+    onRetryPermission: () -> Unit = {}
+) {
     val alphaAnim = remember { Animatable(0f) }
 
     LaunchedEffect(key1 = true) {
@@ -152,6 +193,18 @@ fun FlashScreenContent(onTimeout: () -> Unit = {}) {
                 fontWeight = FontWeight.Normal,
                 letterSpacing = 1.5.sp
             )
+
+            if (permissionDenied) {
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = "Location permission is required to use the app and map.",
+                    color = Color.White,
+                    fontSize = 14.sp
+                )
+                TextButton(onClick = onRetryPermission) {
+                    Text("Grant location permission", color = Color(0xFF00E5FF))
+                }
+            }
         }
     }
 }
