@@ -1,0 +1,165 @@
+package com.mark2day.eams
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mark2day.eams.ui.AuthBackground
+import com.mark2day.eams.ui.theme.EAMSTheme
+import kotlinx.coroutines.delay
+
+class FlashScreenActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        configureDarkStatusBarIcons()
+        setContent {
+            EAMSTheme {
+                FlashScreenContent(
+                    onTimeout = {
+                        startActivity(Intent(this, LoginActivity::class.java))
+                        finish()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FlashScreenContent(onTimeout: () -> Unit = {}) {
+    val alphaAnim = remember { Animatable(0f) }
+
+    LaunchedEffect(key1 = true) {
+        alphaAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1000)
+        )
+        delay(1500L)
+        onTimeout()
+    }
+
+    AuthBackground {
+        // Center Content
+        Column(
+            modifier = Modifier
+                .alpha(alphaAnim.value)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Leaping Person Icon / Art representation
+            Box(
+                modifier = Modifier.size(120.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(120.dp)) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    // Glowing background aura
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0x6600E5FF), Color.Transparent),
+                            radius = size.width * 0.6f
+                        ),
+                        radius = size.width * 0.6f,
+                        center = center
+                    )
+                }
+
+                // Stylized Leaping Figure drawn with Canvas arcs/paths for high fidelity
+                Canvas(modifier = Modifier.size(80.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val cyan = Color(0xFF00E5FF)
+
+                    // Head
+                    drawCircle(color = cyan, radius = 9.dp.toPx(), center = Offset(w * 0.52f, h * 0.28f))
+
+                    // Body / Torso & Limbs dynamic leap path
+                    val leapPath = Path().apply {
+                        // Torso curve
+                        moveTo(w * 0.52f, h * 0.38f)
+                        cubicTo(w * 0.45f, h * 0.5f, w * 0.35f, h * 0.45f, w * 0.25f, h * 0.38f) // left arm/reach
+                        moveTo(w * 0.52f, h * 0.38f)
+                        cubicTo(w * 0.58f, h * 0.48f, w * 0.65f, h * 0.4f, w * 0.78f, h * 0.32f) // right arm/reach
+                        moveTo(w * 0.5f, h * 0.37f)
+                        quadraticTo(w * 0.48f, h * 0.6f, w * 0.42f, h * 0.72f) // left leg back
+                        moveTo(w * 0.48f, h * 0.55f)
+                        quadraticTo(w * 0.58f, h * 0.65f, w * 0.65f, h * 0.78f) // right leg forward
+                    }
+                    drawPath(
+                        path = leapPath,
+                        color = cyan,
+                        style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // App Name: TEAL
+            Text(
+                text = "TEAL",
+                color = Color(0xFF00E5FF),
+                fontSize = 36.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 8.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Subtitle: Employee Attendance
+            Text(
+                text = "Employee Attendance",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Tagline: Secure • Smart • Reliable
+            Text(
+                text = "Secure  •  Smart  •  Reliable",
+                color = Color(0xFF80DEEA),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 1.5.sp
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 392, heightDp = 800)
+@Composable
+fun FlashScreenPreview() {
+    EAMSTheme {
+        FlashScreenContent()
+    }
+}
