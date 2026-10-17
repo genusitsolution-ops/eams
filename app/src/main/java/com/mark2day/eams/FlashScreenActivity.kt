@@ -1,26 +1,28 @@
 package com.mark2day.eams
 
 import android.content.Intent
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,60 +33,62 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import com.mark2day.eams.ui.AuthBackground
-import com.mark2day.eams.ui.theme.EAMSTheme
+import com.mark2day.eams.core.theme.EAMSTheme
+import com.mark2day.eams.core.ui.BaseActivity
+import com.mark2day.eams.core.ui.clearTask
+import com.mark2day.eams.feature.auth.presentation.AuthBackground
+import com.mark2day.eams.feature.auth.presentation.DeviceVerificationActivity
+import com.mark2day.eams.feature.auth.presentation.LoginActivity
+import com.mark2day.eams.feature.auth.presentation.SplashState
+import com.mark2day.eams.feature.auth.presentation.SplashViewModel
+import com.mark2day.eams.feature.dashboard.presentation.MainActivity
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 
-class FlashScreenActivity : ComponentActivity() {
-    private var locationPermissionDenied by mutableStateOf(false)
-
-    private val locationPermissionRequest = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
-            openLogin()
-        } else {
-            locationPermissionDenied = true
-        }
-    }
+/**
+ * Launch screen. Location and camera permissions are no longer requested here: they are asked
+ * for at the moment attendance needs them, with an explanation.
+ */
+@AndroidEntryPoint
+class FlashScreenActivity : BaseActivity() {
+    private val viewModel: SplashViewModel by viewModels()
+    override val routesSessionExpired: Boolean = false
+    override val routesDeviceNotApproved: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        configureDarkStatusBarIcons()
         setContent {
             EAMSTheme {
-                FlashScreenContent(
-                    permissionDenied = locationPermissionDenied,
-                    onRetryPermission = ::requestLocationPermission,
-                    onTimeout = {
-                        if (hasFineLocationPermission()) openLogin() else requestLocationPermission()
+                val state by viewModel.state.collectAsState()
+                var animationDone by remember { mutableStateOf(false) }
+
+                LaunchedEffect(state, animationDone) {
+                    if (!animationDone) return@LaunchedEffect
+                    when (val s = state) {
+                        SplashState.GoLogin -> navigateTo(LoginActivity::class.java)
+                        SplashState.GoDeviceVerification -> navigateTo(DeviceVerificationActivity::class.java)
+                        SplashState.GoDashboard -> navigateTo(MainActivity::class.java)
+                        is SplashState.ForceUpdate -> showForceUpdate(s.minVersion)
+                        else -> Unit
                     }
+                }
+
+                FlashScreenContent(
+                    onTimeout = { animationDone = true },
+                    errorMessage = (state as? SplashState.Error)?.message,
+                    checking = animationDone && state == SplashState.Checking,
+                    onRetry = viewModel::start
                 )
             }
         }
     }
 
-    private fun hasFineLocationPermission() = ContextCompat.checkSelfPermission(
-        this,
-        Manifest.permission.ACCESS_FINE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED
-
-    private fun requestLocationPermission() {
-        locationPermissionRequest.launch(
-            arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
-        )
-    }
-
-    private fun openLogin() {
-        startActivity(Intent(this, LoginActivity::class.java))
+    private fun navigateTo(destination: Class<*>) {
+        startActivity(Intent(this, destination).clearTask())
         finish()
     }
 }
@@ -92,8 +96,9 @@ class FlashScreenActivity : ComponentActivity() {
 @Composable
 fun FlashScreenContent(
     onTimeout: () -> Unit = {},
-    permissionDenied: Boolean = false,
-    onRetryPermission: () -> Unit = {}
+    errorMessage: String? = null,
+    checking: Boolean = false,
+    onRetry: () -> Unit = {}
 ) {
     val alphaAnim = remember { Animatable(0f) }
 
@@ -139,19 +144,22 @@ fun FlashScreenContent(
                     val cyan = Color(0xFF00E5FF)
 
                     // Head
-                    drawCircle(color = cyan, radius = 9.dp.toPx(), center = Offset(w * 0.52f, h * 0.28f))
+                    drawCircle(
+                        color = cyan,
+                        radius = 9.dp.toPx(),
+                        center = Offset(w * 0.52f, h * 0.28f)
+                    )
 
                     // Body / Torso & Limbs dynamic leap path
                     val leapPath = Path().apply {
-                        // Torso curve
                         moveTo(w * 0.52f, h * 0.38f)
-                        cubicTo(w * 0.45f, h * 0.5f, w * 0.35f, h * 0.45f, w * 0.25f, h * 0.38f) // left arm/reach
+                        cubicTo(w * 0.45f, h * 0.5f, w * 0.35f, h * 0.45f, w * 0.25f, h * 0.38f)
                         moveTo(w * 0.52f, h * 0.38f)
-                        cubicTo(w * 0.58f, h * 0.48f, w * 0.65f, h * 0.4f, w * 0.78f, h * 0.32f) // right arm/reach
+                        cubicTo(w * 0.58f, h * 0.48f, w * 0.65f, h * 0.4f, w * 0.78f, h * 0.32f)
                         moveTo(w * 0.5f, h * 0.37f)
-                        quadraticTo(w * 0.48f, h * 0.6f, w * 0.42f, h * 0.72f) // left leg back
+                        quadraticTo(w * 0.48f, h * 0.6f, w * 0.42f, h * 0.72f)
                         moveTo(w * 0.48f, h * 0.55f)
-                        quadraticTo(w * 0.58f, h * 0.65f, w * 0.65f, h * 0.78f) // right leg forward
+                        quadraticTo(w * 0.58f, h * 0.65f, w * 0.65f, h * 0.78f)
                     }
                     drawPath(
                         path = leapPath,
@@ -163,7 +171,6 @@ fun FlashScreenContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // App Name: TEAL
             Text(
                 text = "TEAL",
                 color = Color(0xFF00E5FF),
@@ -174,7 +181,6 @@ fun FlashScreenContent(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Subtitle: Employee Attendance
             Text(
                 text = "Employee Attendance",
                 color = Color.White,
@@ -185,7 +191,6 @@ fun FlashScreenContent(
 
             Spacer(modifier = Modifier.height(48.dp))
 
-            // Tagline: Secure • Smart • Reliable
             Text(
                 text = "Secure  •  Smart  •  Reliable",
                 color = Color(0xFF80DEEA),
@@ -194,15 +199,21 @@ fun FlashScreenContent(
                 letterSpacing = 1.5.sp
             )
 
-            if (permissionDenied) {
+            if (checking) {
+                Spacer(modifier = Modifier.height(24.dp))
+                CircularProgressIndicator(color = Color(0xFF00E5FF), modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+            }
+
+            if (errorMessage != null) {
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Location permission is required to use the app and map.",
+                    text = errorMessage,
                     color = Color.White,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
                 )
-                TextButton(onClick = onRetryPermission) {
-                    Text("Grant location permission", color = Color(0xFF00E5FF))
+                TextButton(onClick = onRetry) {
+                    Text("Retry", color = Color(0xFF00E5FF))
                 }
             }
         }
