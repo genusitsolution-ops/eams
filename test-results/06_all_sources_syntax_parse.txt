@@ -1,2 +1,0 @@
-Parse of all 73 Kotlin sources with kotlinc 2.3.21 (android.jar only, AndroidX/Compose/Hilt/Retrofit absent).
-Syntax errors: 0 ; resolution errors (expected, libraries absent): 3720
