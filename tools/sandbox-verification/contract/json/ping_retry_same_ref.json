@@ -1,0 +1,1 @@
+{"success":true,"message":"Already recorded","data":{"location_event_id":130,"inside_geofence":true,"geofence_result":"INSIDE","distance_m":0,"radius_m":50,"presence_status":"INSIDE","reverification_required":false,"server_time":"2030-01-09T04:10:00Z","duplicate":true},"errors":[]}

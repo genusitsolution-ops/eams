@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Auto Backup rules for API 30 and below. The session (encrypted tokens), the device-binding
+   identifier and the cache (temporary selfies) must never leave the device: a restored token
+   cannot be decrypted elsewhere, and a copied device_uuid would defeat device binding.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+</full-backup-content>

@@ -1,0 +1,27 @@
+  PASS  status_ended: success envelope
+  PASS  21:02 on 09:00?18:00: button blocked
+  PASS  21:02 note: The check-in window for your shift Contract Day (09:00?18:00) closed at 06:00 PM. Contact HR if you need an exception.
+  PASS  qr-scan 409 parsed as E_SHIFT_ENDED (no crash)
+  PASS  409 message uses the server's closes_at
+  PASS  status_not_started: success envelope
+  PASS  07:00: Check-in for your shift Contract Day (09:00?18:00) opens at 08:00 AM.
+  PASS  status_late: success envelope
+  PASS  09:40: Shift started at 09:00. Checking in now will be marked late (25 min).
+  PASS  tracking_config_offduty: success envelope
+  PASS  tracking-config off duty ? no collection
+  PASS  checkin_accepted_late: success envelope
+  PASS  qr-scan 201: check_in_shift_state LATE parsed
+  PASS  status_on_duty: success envelope
+  PASS  today_on_duty: success envelope
+  PASS  after check-in: Check Out, on duty, breaks available
+  PASS  today: location_ping_interval_seconds = company setting (seed: 900)
+  PASS  tracking_config_active: success envelope
+  PASS  tracking-config on duty ? collect at the company interval (900 s)
+  PASS  ping_first: success envelope
+  PASS  ping_retry_same_ref: success envelope
+  PASS  ping: stored, INSIDE, next update = company interval
+  PASS  retry with same client_ref: duplicate, same event id
+  PASS  tracking_status_denied: success envelope
+  PASS  tracking-status recorded
+  PASS  ping request keys ? backend locationRules: [latitude, longitude, accuracy_m, provider_source, is_mock, battery_level, network_type, device_time, client_ref, tracking_status]
+CONTRACT: 26 passed, 0 failed

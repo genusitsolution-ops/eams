@@ -1,0 +1,8 @@
+JUnit version 4.13.2
+............................
+Time: 0.338
+
+OK (28 tests)
+
+409 envelope -> The check-in window for your shift General (09:00?18:00) closed at 06:00 PM. Contact HR if you need an exception.
+ENVELOPE_CHECK_OK

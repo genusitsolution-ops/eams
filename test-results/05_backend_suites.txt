@@ -1,0 +1,4 @@
+Backend regression (v4 code, unchanged), fresh MariaDB 10.11 from eams_schema.sql + eams_seed.sql, PHP 8.3.6, 2026-10-17
+run_tests          TOTAL: 167   PASSED: 167   FAILED: 0
+run_web_tests      TOTAL: 145   PASSED: 145   FAILED: 0
+run_cr_v2_tests    TOTAL: 234   PASSED: 234   FAILED: 0

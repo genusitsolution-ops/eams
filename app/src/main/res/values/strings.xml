@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">EAMS</string>
+
+    <!-- Periodic location collection (foreground service notification) -->
+    <string name="tracking_channel_name">Attendance location updates</string>
+    <string name="tracking_channel_description">Shown while EAMS records your location during working hours.</string>
+    <string name="tracking_notification_title">EAMS · On duty</string>
+    <string name="tracking_notification_text">Your location is shared with your employer about every 10 minutes while you are checked in or on a field visit. It stops when you check out.</string>
+</resources>
