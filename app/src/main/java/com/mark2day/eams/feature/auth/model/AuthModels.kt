@@ -28,6 +28,32 @@ data class VerifyOtpRequest(
     @SerializedName("is_emulator") val isEmulator: Boolean
 )
 
+/** v1.2.0 — `POST /auth/login-password`. Same device metadata as OTP verification. */
+data class PasswordLoginRequest(
+    @SerializedName("mobile") val mobile: String,
+    @SerializedName("password") val password: String,
+    @SerializedName("device_uuid") val deviceUuid: String,
+    @SerializedName("device_name") val deviceName: String?,
+    @SerializedName("model") val model: String?,
+    @SerializedName("manufacturer") val manufacturer: String?,
+    @SerializedName("os_version") val osVersion: String?,
+    @SerializedName("app_version") val appVersion: String?,
+    @SerializedName("is_rooted") val isRooted: Boolean,
+    @SerializedName("is_emulator") val isEmulator: Boolean
+)
+
+/** v1.2.0 — `POST /auth/change-password`. `current_password` is omitted when setting a first password after OTP. */
+data class ChangePasswordRequest(
+    @SerializedName("current_password") val currentPassword: String?,
+    @SerializedName("new_password") val newPassword: String,
+    @SerializedName("confirm_password") val confirmPassword: String
+)
+
+data class ChangePasswordResponse(
+    @SerializedName("password_changed") val passwordChanged: Boolean? = null,
+    @SerializedName("other_sessions_ended") val otherSessionsEnded: Int? = null
+)
+
 data class SecondDeviceRequest(
     @SerializedName("device_uuid") val deviceUuid: String,
     @SerializedName("reason") val reason: String,
@@ -57,6 +83,10 @@ data class VerifyOtpResponse(
     @SerializedName("scope") val scope: String? = null,
     /** `APPROVED`, `PENDING` or `SECOND_DEVICE_PENDING`. */
     @SerializedName("device_status") val deviceStatus: String? = null,
+    /** v1.2.0: `OTP` or `PASSWORD`. */
+    @SerializedName("login_method") val loginMethod: String? = null,
+    /** v1.2.0: true after signing in with a temporary password set by HR / the administrator. */
+    @SerializedName("must_change_password") val mustChangePassword: Boolean? = null,
     @SerializedName("profile") val profile: LoginProfile? = null
 )
 

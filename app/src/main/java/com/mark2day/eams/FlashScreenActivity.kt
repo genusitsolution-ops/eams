@@ -41,6 +41,7 @@ import com.mark2day.eams.core.theme.EAMSTheme
 import com.mark2day.eams.core.ui.BaseActivity
 import com.mark2day.eams.core.ui.clearTask
 import com.mark2day.eams.feature.auth.presentation.AuthBackground
+import com.mark2day.eams.feature.auth.presentation.ChangePasswordActivity
 import com.mark2day.eams.feature.auth.presentation.DeviceVerificationActivity
 import com.mark2day.eams.feature.auth.presentation.LoginActivity
 import com.mark2day.eams.feature.auth.presentation.SplashState
@@ -72,6 +73,10 @@ class FlashScreenActivity : BaseActivity() {
                         SplashState.GoLogin -> navigateTo(LoginActivity::class.java)
                         SplashState.GoDeviceVerification -> navigateTo(DeviceVerificationActivity::class.java)
                         SplashState.GoDashboard -> navigateTo(MainActivity::class.java)
+                        SplashState.GoChangePassword -> {
+                            startActivity(ChangePasswordActivity.intent(this@FlashScreenActivity, forced = true).clearTask())
+                            finish()
+                        }
                         is SplashState.ForceUpdate -> showForceUpdate(s.minVersion)
                         else -> Unit
                     }

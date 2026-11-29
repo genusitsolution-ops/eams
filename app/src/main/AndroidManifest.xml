@@ -56,6 +56,11 @@
             android:theme="@style/Theme.EAMS"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".feature.auth.presentation.ChangePasswordActivity"
+            android:exported="false"
+            android:theme="@style/Theme.EAMS"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".feature.auth.presentation.DeviceVerificationActivity"
             android:exported="false"
             android:theme="@style/Theme.EAMS"

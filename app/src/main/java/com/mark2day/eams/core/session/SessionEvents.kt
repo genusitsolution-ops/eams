@@ -14,6 +14,8 @@ sealed interface SessionEvent {
     data object DeviceNotApproved : SessionEvent
     /** The server requires a newer app version (HTTP 426 E_FORCE_UPDATE). */
     data class ForceUpdate(val minVersion: String?) : SessionEvent
+    /** v1.2.0: signed in with a temporary password; the server allows nothing else until it is changed. */
+    data object PasswordChangeRequired : SessionEvent
 }
 
 @Singleton

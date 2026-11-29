@@ -1,5 +1,20 @@
 # EAMS Android — changelog
 
+## 1.2.0 (versionCode 4) — 24 Oct 2026 · needs backend v6 (API 1.3.0)
+- **Password sign-in** as an alternative to OTP: OTP / Password switch on the login screen,
+  `POST auth/login-password`, password field with show/hide, lockout countdown on `E_LOGIN_LOCKED`.
+  OTP sign-in is unchanged and stays the default.
+- **Change / Set Password** screen (`POST auth/change-password`): forced after a temporary password
+  from HR (no back button; Log out offered), routed from any `E_PASSWORD_CHANGE_REQUIRED`, and
+  available from Profile. Local rule check mirrors the server (8–64, letter + digit, not the mobile).
+- **Profile photo** on Home (header avatar) and Profile from `GET profile/photo` with the bearer
+  token; kept in memory only, re-fetched when `profile/me` → `photo.version` changes; initials /
+  person icon when there is no photo or it cannot be loaded.
+- Department-targeted notices need no app change: the server lists only the employee's notices.
+- New error codes: `E_INVALID_CREDENTIALS`, `E_LOGIN_LOCKED`, `E_PASSWORD_CHANGE_REQUIRED`, `E_PASSWORD_POLICY`.
+- Unit tests: `PasswordLoginLogicTest` (8).
+- Compatible with older servers for OTP; password sign-in and the photo need backend v6.
+
 ## 1.1.1 (versionCode 3) — 17 Oct 2026
 
 Rollback copies: 1.1.0 and the uploaded 1.0.0 ZIP are unchanged.

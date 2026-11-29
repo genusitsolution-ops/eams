@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
+ * v1.2.0: also mobile + password login (`POST /auth/login-password`) as an alternative.
+ *
  * Mobile + OTP login against `POST /auth/request-otp`, `/auth/resend-otp` and `/auth/verify-otp`.
  * The OTP is verified by the server only; nothing is checked or bypassed on the device.
  */
@@ -112,12 +114,7 @@ class LoginViewModel @Inject constructor(
                         return@launch
                     }
                     countdown?.cancel()
-                    val destination = if (data?.scope == "FULL" && data?.deviceStatus == "APPROVED") {
-                        LoginDestination.Dashboard
-                    } else {
-                        LoginDestination.DeviceVerification
-                    }
-                    _uiState.update { it.copy(isLoading = false, destination = destination, message = result.message) }
+                    _uiState.update { it.copy(isLoading = false, destination = destinationFor(data), message = result.message) }
                 }
                 is ApiResult.Failure -> {
                     val error = result.error
@@ -137,10 +134,73 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** v1.2.0 — switches between OTP and password sign-in; any pending OTP is abandoned. */
+    fun setMode(mode: LoginMode) {
+        if (_uiState.value.isLoading || _uiState.value.mode == mode) return
+        countdown?.cancel()
+        _uiState.value = LoginUiState(mode = mode)
+    }
+
+    /** v1.2.0 — sign in with mobile + password. The password is never stored on the device. */
+    fun loginWithPassword(mobile: String, password: String) {
+        val normalized = mobile.filter(Char::isDigit)
+        if (normalized.length !in 10..15) {
+            _uiState.update { it.copy(error = "Enter a valid mobile number", message = null) }
+            return
+        }
+        if (password.isBlank()) {
+            _uiState.update { it.copy(error = "Enter your password", message = null) }
+            return
+        }
+        if (_uiState.value.isLoading || _uiState.value.passwordLockedFor > 0) return
+        _uiState.update { it.copy(isLoading = true, error = null, message = null) }
+        viewModelScope.launch {
+            when (val result = repository.loginWithPassword(normalized, password)) {
+                is ApiResult.Success -> {
+                    val data = result.data
+                    if (data?.token.isNullOrBlank()) {
+                        _uiState.update { it.copy(isLoading = false, error = "Login failed. Please try again.") }
+                        return@launch
+                    }
+                    _uiState.update { it.copy(isLoading = false, destination = destinationFor(data), message = result.message) }
+                }
+                is ApiResult.Failure -> {
+                    val error = result.error
+                    _uiState.update { it.copy(isLoading = false, error = error.userMessage()) }
+                    if (error.code == ErrorCodes.LOGIN_LOCKED || error.code == ErrorCodes.RATE_LIMITED) {
+                        val wait = error.dataString("retry_after")?.toIntOrNull() ?: DEFAULT_LOCK_SECONDS
+                        startLockCountdown(wait)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun destinationFor(data: com.mark2day.eams.feature.auth.model.VerifyOtpResponse?): LoginDestination = when {
+        data?.mustChangePassword == true -> LoginDestination.ChangePassword
+        data?.scope == "FULL" && data?.deviceStatus == "APPROVED" -> LoginDestination.Dashboard
+        else -> LoginDestination.DeviceVerification
+    }
+
+    private var lockCountdown: Job? = null
+
+    private fun startLockCountdown(seconds: Int) {
+        lockCountdown?.cancel()
+        lockCountdown = viewModelScope.launch {
+            var remaining = seconds.coerceIn(0, MAX_LOCK_DISPLAY_SECONDS)
+            while (remaining > 0) {
+                _uiState.update { it.copy(passwordLockedFor = remaining) }
+                delay(1_000)
+                remaining--
+            }
+            _uiState.update { it.copy(passwordLockedFor = 0) }
+        }
+    }
+
     /** Lets the user correct the mobile number after an OTP was sent. */
     fun changeMobile() {
         countdown?.cancel()
-        _uiState.value = LoginUiState()
+        _uiState.value = LoginUiState(mode = _uiState.value.mode)
     }
 
     fun clearMessages() {
@@ -163,5 +223,7 @@ class LoginViewModel @Inject constructor(
     private companion object {
         const val DEFAULT_RESEND_SECONDS = 60
         const val MIN_OTP_LENGTH = 4
+        const val DEFAULT_LOCK_SECONDS = 60
+        const val MAX_LOCK_DISPLAY_SECONDS = 3600
     }
 }

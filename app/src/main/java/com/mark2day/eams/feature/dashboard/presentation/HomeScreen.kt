@@ -113,6 +113,15 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // v1.2.0 — profile photo (or default avatar); tap opens the profile
+                IconButton(onClick = onNavigateToProfile, modifier = Modifier.size(52.dp)) {
+                    com.mark2day.eams.core.ui.EmployeeAvatar(
+                        photo = state.photo,
+                        name = state.profile?.fullName ?: state.cachedName,
+                        size = 46.dp
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     val name = (state.profile?.fullName ?: state.cachedName)?.substringBefore(' ')
                     Text(

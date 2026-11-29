@@ -48,6 +48,10 @@ class AuthInterceptor @Inject constructor(
                 // refusals of authenticated calls.
                 (code == ErrorCodes.DEVICE_NOT_APPROVED || code == ErrorCodes.SECOND_DEVICE_PENDING) &&
                     !isPublic(request.url.encodedPath) -> sessionEvents.emit(SessionEvent.DeviceNotApproved)
+                code == ErrorCodes.PASSWORD_CHANGE_REQUIRED -> {
+                    preferences.setMustChangePassword(true)
+                    sessionEvents.emit(SessionEvent.PasswordChangeRequired)
+                }
             }
         }
         return response

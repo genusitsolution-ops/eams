@@ -17,6 +17,8 @@ sealed interface SplashState {
     data object GoLogin : SplashState
     data object GoDeviceVerification : SplashState
     data object GoDashboard : SplashState
+    /** v1.2.0 — a temporary-password session that has not set its own password yet. */
+    data object GoChangePassword : SplashState
     data class ForceUpdate(val minVersion: String?) : SplashState
     data class Error(val message: String) : SplashState
 }
@@ -59,6 +61,10 @@ class SplashViewModel @Inject constructor(
 
             when (val session = repository.session()) {
                 is ApiResult.Success -> {
+                    if (repository.mustChangePassword()) {
+                        _state.value = SplashState.GoChangePassword
+                        return@launch
+                    }
                     val data = session.data
                     val approved = data?.scope == "FULL" && (data?.deviceStatus == null || data?.deviceStatus == "APPROVED")
                     _state.value = if (approved) SplashState.GoDashboard else SplashState.GoDeviceVerification

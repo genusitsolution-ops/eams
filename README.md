@@ -29,7 +29,7 @@ compileSdk/targetSdk 37), JDK 17+, and internet access to Google Maven and Maven
    then `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
    Without `keystore.properties` the release APK is unsigned and cannot be installed.
 
-`versionName` is `1.1.1`, `versionCode` 3 (three parts on purpose: the server compares it with PHP
+`versionName` is `1.2.0`, `versionCode` 4 (three parts on purpose: the server compares it with PHP
 `version_compare()` against `min_android_version`, and `1.0` would count as older than `1.0.0`).
 
 ## 2. What the app does (screen → API)
@@ -37,7 +37,8 @@ compileSdk/targetSdk 37), JDK 17+, and internet access to Google Maven and Maven
 | Screen | API calls |
 |---|---|
 | Splash | `GET app/version-check` (forced-update dialog on 426), `GET auth/session` |
-| Login + OTP | `POST auth/request-otp`, `POST auth/resend-otp` (cooldown timer), `POST auth/verify-otp` (with device metadata, root/emulator flags) |
+| Login — OTP or Password (v1.2.0 switch) | OTP: `POST auth/request-otp`, `POST auth/resend-otp` (cooldown timer), `POST auth/verify-otp`. Password: `POST auth/login-password` (same device metadata; generic `E_INVALID_CREDENTIALS`; `E_LOGIN_LOCKED` shows a countdown). Both send device metadata and root/emulator flags |
+| Change / Set Password (v1.2.0) | `POST auth/change-password`. Forced (no back) after a temporary password from HR (`must_change_password`), or when any call answers 403 `E_PASSWORD_CHANGE_REQUIRED`; also from Profile → Change Password / Set a Password |
 | Device Verification | `GET device/status` (polled every 30 s), `POST device/second-request`; after approval the user logs in again to get a full-scope token |
 | Home | `GET profile/me`, `GET attendance/today`, `GET attendance/status`, `GET notifications/unread-count`, `POST break/start`, `POST break/end`. v1.1.0: the shift card and the main button come from `attendance/status` → `next_action` (`CHECK_IN`/`CHECK_OUT`/`DONE`/`CLOSED`) and `shift_window` (state, window times, lateness, approved exception); breaks only while `next_action = CHECK_OUT` |
 | Location updates while on duty (v1.1.0) | Foreground service: `GET location/tracking-config` each cycle (stops when `tracking_active` is false), one fresh fix → `POST location/ping` with a per-capture `client_ref` (retries reuse it), `POST location/tracking-status` when permission / GPS / fix is unavailable. Interval = company setting `location.ping_interval_seconds` (set 600 for ~10 min) |
@@ -50,7 +51,8 @@ compileSdk/targetSdk 37), JDK 17+, and internet access to Google Maven and Maven
 | Apply Leave / My Leaves | `GET leave/types`, `GET leave/balance`, `POST leave/apply`, `GET leave/history`, `POST leave/{id}/cancel` |
 | Notices & News | `GET notices?type=NOTICE|NEWS`, `GET notices/{id}`, `POST notices/{id}/read` (acknowledge when required); `Accept-Language` picks Marathi or English |
 | Notifications | `GET notifications`, `POST notifications/read-all` |
-| Profile | `GET profile/me` (details, face status, devices), `POST auth/logout` |
+| Profile | `GET profile/me` (details, face status, devices, v1.2.0 `photo` + `login`), `GET profile/photo` (bearer, image bytes; 404 → default avatar), `POST auth/logout` |
+| Home header (v1.2.0) | Profile photo from `GET profile/photo` (in-memory only, re-fetched when `photo.version` changes), initials when there is none |
 
 Session handling: bearer token on every call; on 401 the app rotates the token once with
 `POST auth/refresh-token` and retries; a rejected refresh logs the user out. A 403
@@ -82,9 +84,11 @@ text, deletes selfies after upload, and logs no request bodies (debug builds log
 - Risk alerts / re-verification screen (A-18) — needs the face provider anyway.
 - Push notifications (FCM): needs a Firebase project and `google-services.json`. In-app
   notifications are shown from `GET notifications`.
-- Change password: employees log in with OTP only, so there is no password to change.
 
 ## 5. Testing status
+
+**v1.2.0:** see `TEST_REPORT_v1.2.0.md` — 36/36 unit tests (real compile with `-Werror`), 0 syntax errors in 82 sources, backend v6 suite 181/181. No Gradle build / APK in this workspace.
+
 
 See `TEST_REPORT_v1.1.0.md` (raw outputs in `test-results/`). In short: the app's decision logic
 and unit tests (28) were compiled and passed with Kotlin 2.3.21 + JUnit 4.13.2; the new tracking

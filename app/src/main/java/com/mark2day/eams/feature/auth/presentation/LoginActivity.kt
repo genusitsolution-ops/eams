@@ -35,9 +35,16 @@ class LoginActivity : BaseActivity() {
                 var showContactAdmin by remember { mutableStateOf(false) }
 
                 LaunchedEffect(state.destination) {
+                    if (state.destination == LoginDestination.ChangePassword) {
+                        // Temporary password from HR: the employee must choose their own first.
+                        startActivity(ChangePasswordActivity.intent(this@LoginActivity, forced = true).clearTask())
+                        finish()
+                        return@LaunchedEffect
+                    }
                     val target = when (state.destination) {
                         LoginDestination.Dashboard -> MainActivity::class.java
                         LoginDestination.DeviceVerification -> DeviceVerificationActivity::class.java
+                        LoginDestination.ChangePassword -> null
                         null -> null
                     }
                     if (target != null) {
@@ -53,7 +60,9 @@ class LoginActivity : BaseActivity() {
                     onVerifyOtpClicked = viewModel::verifyOtp,
                     onChangeMobileClicked = viewModel::changeMobile,
                     onContactAdminClicked = { showContactAdmin = true },
-                    onBackClicked = { finish() }
+                    onBackClicked = { finish() },
+                    onModeChanged = viewModel::setMode,
+                    onPasswordLoginClicked = viewModel::loginWithPassword
                 )
 
                 if (showContactAdmin) {
@@ -72,7 +81,8 @@ private fun ContactAdminDialog(onDismiss: () -> Unit) {
         text = {
             Text(
                 "Accounts are created by your company's HR or administrator. Ask them to add your " +
-                    "mobile number and approve your account, then log in here with that number."
+                    "mobile number and approve your account, then log in here with that number — by OTP, " +
+                    "or with a password if HR has given you one."
             )
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }

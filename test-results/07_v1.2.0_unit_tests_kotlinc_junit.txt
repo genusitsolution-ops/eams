@@ -1,0 +1,10 @@
+# v1.2.0 unit tests — 2026-10-24T10:49:04Z
+kotlinc 2.0.21 (embedded compiler from Gradle 8.14.3), -Werror, JUnit 4.13.2, Gson 2.10
+Sources: ErrorCodes, ApiResult, ApiEnvelope, TimeUtils, attendance models, tracking models/policy, HomeUiState, ProfileModels, Leave models, AuthModels, PasswordPolicy, LoginUiState + all src/test
+compile: exit 0
+JUnit version 4.13.2
+....................................
+Time: 0.279
+
+OK (36 tests)
+

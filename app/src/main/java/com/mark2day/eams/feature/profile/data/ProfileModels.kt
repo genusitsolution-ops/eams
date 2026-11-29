@@ -18,7 +18,23 @@ data class ProfileMe(
     @SerializedName("face") val face: FaceEnrollStatus? = null,
     @SerializedName("devices") val devices: List<ProfileDevice>? = null,
     @SerializedName("account_status") val accountStatus: String? = null,
-    @SerializedName("approval_status") val approvalStatus: String? = null
+    @SerializedName("approval_status") val approvalStatus: String? = null,
+    /** v1.2.0 — photo availability and a version that changes whenever HR replaces it. */
+    @SerializedName("photo") val photo: ProfilePhotoInfo? = null,
+    /** v1.2.0 — sign-in options of this account. */
+    @SerializedName("login") val login: ProfileLoginInfo? = null
+)
+
+data class ProfilePhotoInfo(
+    @SerializedName("available") val available: Boolean? = null,
+    @SerializedName("version") val version: String? = null,
+    @SerializedName("path") val path: String? = null
+)
+
+data class ProfileLoginInfo(
+    @SerializedName("otp") val otp: Boolean? = null,
+    @SerializedName("password_enabled") val passwordEnabled: Boolean? = null,
+    @SerializedName("must_change_password") val mustChangePassword: Boolean? = null
 )
 
 data class ProfileCompany(

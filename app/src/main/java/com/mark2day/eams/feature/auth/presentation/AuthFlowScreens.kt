@@ -13,7 +13,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +29,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -117,10 +126,17 @@ fun LoginScreen(
     onVerifyOtpClicked: (String) -> Unit,
     onChangeMobileClicked: () -> Unit,
     onContactAdminClicked: () -> Unit,
-    onBackClicked: () -> Unit
+    onBackClicked: () -> Unit,
+    onModeChanged: (LoginMode) -> Unit = {},
+    onPasswordLoginClicked: (mobile: String, password: String) -> Unit = { _, _ -> }
 ) {
     var mobileNumber by rememberSaveable { mutableStateOf("") }
     var otp by rememberSaveable { mutableStateOf("") }
+    // The password lives only in this composition (not saved state) and is cleared on mode change.
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    val passwordMode = state.mode == LoginMode.Password
+    LaunchedEffect(state.mode) { password = ""; showPassword = false }
     val focusManager = LocalFocusManager.current
 
     // A new OTP reference means any previously typed code is stale.
@@ -157,12 +173,17 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // v1.2.0 — sign-in method: OTP (default) or password set by HR / the administrator
+            LoginModeSwitch(selected = state.mode, enabled = !state.isLoading, onSelected = onModeChanged)
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Mobile Number Field
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "Mobile Number", color = Color(0xFF80DEEA), fontSize = 13.sp)
-                if (state.otpRequested) {
+                if (state.otpRequested && !passwordMode) {
                     Text(
                         text = "Change",
                         color = Color(0xFF00E5FF),
@@ -178,7 +199,7 @@ fun LoginScreen(
                 value = mobileNumber,
                 onValueChange = { value -> mobileNumber = value.filter(Char::isDigit).take(15) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !state.otpRequested && !state.isLoading,
+                enabled = (passwordMode || !state.otpRequested) && !state.isLoading,
                 placeholder = { Text("Registered mobile number", color = Color.Gray) },
                 leadingIcon = {
                     Row(
@@ -190,11 +211,17 @@ fun LoginScreen(
                         Text("+91", color = Color.Black, fontWeight = FontWeight.SemiBold)
                     }
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    focusManager.clearFocus()
-                    if (!state.otpRequested) onGetOtpClicked(mobileNumber)
-                }),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Phone,
+                    imeAction = if (passwordMode) ImeAction.Next else ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
+                    onDone = {
+                        focusManager.clearFocus()
+                        if (!state.otpRequested) onGetOtpClicked(mobileNumber)
+                    }
+                ),
                 shape = RoundedCornerShape(12.dp),
                 colors = authFieldColors(),
                 singleLine = true
@@ -202,6 +229,55 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            if (passwordMode) {
+                Text(text = "Password", color = Color(0xFF80DEEA), fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { value -> password = value.take(64) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isLoading,
+                    placeholder = { Text("Password from HR or your own", color = Color.Gray) },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF00B0FF), modifier = Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showPassword) "Hide password" else "Show password",
+                                tint = Color(0xFF546E7A)
+                            )
+                        }
+                    },
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onDone = {
+                        focusManager.clearFocus()
+                        onPasswordLoginClicked(mobileNumber, password)
+                    }),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                    singleLine = true
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Forgot your password? Sign in with OTP, or ask HR to reset it.",
+                    color = Color(0xFF80DEEA),
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.height(32.dp))
+                AuthGradientButton(
+                    text = when {
+                        state.isLoading -> "Signing in…"
+                        state.passwordLockedFor > 0 -> "Locked — try again in ${TimeUtils.formatCountdown(state.passwordLockedFor)}"
+                        else -> "Sign in"
+                    },
+                    enabled = !state.isLoading && state.passwordLockedFor == 0 && mobileNumber.length >= 10 && password.isNotBlank(),
+                    onClick = {
+                        focusManager.clearFocus()
+                        onPasswordLoginClicked(mobileNumber, password)
+                    }
+                )
+            } else {
             // OTP Field
             Text(text = "OTP", color = Color(0xFF80DEEA), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(8.dp))
@@ -263,6 +339,7 @@ fun LoginScreen(
                     )
                 }
             }
+            } // end OTP mode
 
             val feedback = state.error ?: state.message
             if (feedback != null) {
@@ -302,6 +379,42 @@ fun LoginScreen(
                         textDecoration = TextDecoration.Underline
                     )
                 }
+            }
+        }
+    }
+}
+
+/** v1.2.0 — two-option switch between OTP and password sign-in, in the TEAL login style. */
+@Composable
+fun LoginModeSwitch(selected: LoginMode, enabled: Boolean, onSelected: (LoginMode) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(Color(0x3300E5FF), RoundedCornerShape(22.dp))
+            .border(1.dp, Color(0x6600E5FF), RoundedCornerShape(22.dp))
+            .padding(4.dp)
+    ) {
+        listOf(LoginMode.Otp to "OTP", LoginMode.Password to "Password").forEach { (mode, label) ->
+            val isSelected = selected == mode
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(if (isSelected) Color(0xFF00E5FF) else Color.Transparent, RoundedCornerShape(18.dp))
+                    .clickable(enabled = enabled, role = Role.Tab) { onSelected(mode) }
+                    .semantics {
+                        this.selected = isSelected
+                        contentDescription = "Sign in with $label"
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    color = if (isSelected) Color(0xFF030D16) else Color.White,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = 14.sp
+                )
             }
         }
     }

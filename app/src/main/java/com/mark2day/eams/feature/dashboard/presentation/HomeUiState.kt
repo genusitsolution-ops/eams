@@ -25,7 +25,9 @@ data class HomeUiState(
     val breakError: String? = null,
     /** True from the first successful status read; before that the screen shows placeholders. */
     val loadedOnce: Boolean = false,
-    val tracking: TrackingSnapshot = TrackingSnapshot()
+    val tracking: TrackingSnapshot = TrackingSnapshot(),
+    /** v1.2.0 — employee photo (null: show the default avatar). */
+    val photo: android.graphics.Bitmap? = null
 ) {
     val nextAction: String? get() = status?.nextAction ?: today?.nextAction
     val isCheckedInOpen: Boolean get() = today?.checkInTime != null && today.checkOutTime == null

@@ -46,7 +46,11 @@ import com.mark2day.eams.feature.notices.data.NoticeReadRequest
 import com.mark2day.eams.feature.notices.data.NotificationItem
 import com.mark2day.eams.feature.profile.data.FaceEnrollStatus
 import com.mark2day.eams.feature.profile.data.ProfileMe
+import com.mark2day.eams.feature.auth.model.ChangePasswordRequest
+import com.mark2day.eams.feature.auth.model.ChangePasswordResponse
+import com.mark2day.eams.feature.auth.model.PasswordLoginRequest
 import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -77,6 +81,12 @@ interface ApiService {
     @POST(ApiConstants.VERIFY_OTP)
     suspend fun verifyOtp(@Body request: VerifyOtpRequest): Response<BaseApiResponse<VerifyOtpResponse>>
 
+    @POST(ApiConstants.LOGIN_PASSWORD)
+    suspend fun loginPassword(@Body request: PasswordLoginRequest): Response<BaseApiResponse<VerifyOtpResponse>>
+
+    @POST(ApiConstants.CHANGE_PASSWORD)
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<BaseApiResponse<ChangePasswordResponse>>
+
     @GET(ApiConstants.SESSION)
     suspend fun session(): Response<BaseApiResponse<SessionResponse>>
 
@@ -86,6 +96,10 @@ interface ApiService {
     // ------------------------------------------------------------ profile & device
     @GET(ApiConstants.PROFILE_ME)
     suspend fun profile(): Response<BaseApiResponse<ProfileMe>>
+
+    /** Raw JPEG bytes (not the JSON envelope). 404 means "no photo": show the default avatar. */
+    @GET(ApiConstants.PROFILE_PHOTO)
+    suspend fun profilePhoto(): Response<ResponseBody>
 
     @GET(ApiConstants.DEVICE_STATUS)
     suspend fun deviceStatus(@Query("device_uuid") deviceUuid: String): Response<BaseApiResponse<DeviceStatusResponse>>

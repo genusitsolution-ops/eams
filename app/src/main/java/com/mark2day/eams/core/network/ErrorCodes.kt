@@ -66,6 +66,11 @@ object ErrorCodes {
     const val SHIFT_ENDED = "E_SHIFT_ENDED"
     const val NON_WORKING_DAY = "E_NON_WORKING_DAY"
     const val CHECKOUT_CLOSED = "E_CHECKOUT_CLOSED"
+    // v1.2.0 password sign-in (API 1.3.0)
+    const val INVALID_CREDENTIALS = "E_INVALID_CREDENTIALS"
+    const val LOGIN_LOCKED = "E_LOGIN_LOCKED"
+    const val PASSWORD_CHANGE_REQUIRED = "E_PASSWORD_CHANGE_REQUIRED"
+    const val PASSWORD_POLICY = "E_PASSWORD_POLICY"
 
     /** Rejections decided by the server's shift window; the screen re-reads status after one. */
     val SHIFT_REJECTIONS: Set<String> = setOf(SHIFT_NOT_STARTED, SHIFT_ENDED, NON_WORKING_DAY, CHECKOUT_CLOSED)
@@ -73,7 +78,8 @@ object ErrorCodes {
     /** Codes whose server `detail` adds useful information (attempts left, distance, limits). */
     fun showsDetail(code: String): Boolean = code in setOf(
         OTP_INVALID, OUTSIDE_GEOFENCE, LOW_GPS_ACCURACY, LEAVE_INSUFFICIENT_BALANCE,
-        LEAVE_NOT_CANCELLABLE, VERIFICATION_EXPIRED, DEVICE_REJECTED, VALIDATION, FACE_NOT_ENROLLED
+        LEAVE_NOT_CANCELLABLE, VERIFICATION_EXPIRED, DEVICE_REJECTED, VALIDATION, FACE_NOT_ENROLLED,
+        PASSWORD_POLICY
     )
 
     /** Plain-language text for codes where the server wording is not the best user message. */
@@ -99,6 +105,9 @@ object ErrorCodes {
         QR_DISABLED -> "QR attendance is not enabled for your company."
         QR_WRONG_OFFICE -> "This QR code belongs to another office. Scan the code at your assigned office."
         FORCE_UPDATE -> "A newer version of the app is required. Please update to continue."
+        INVALID_CREDENTIALS -> "Incorrect mobile number or password. If you have not been given a password, sign in with OTP."
+        LOGIN_LOCKED -> "Too many wrong passwords. Password sign-in is locked for a while — sign in with OTP or try again later."
+        PASSWORD_CHANGE_REQUIRED -> "Please set a new password to continue."
         SHIFT_NOT_STARTED -> "Your shift check-in window has not opened yet."
         SHIFT_ENDED -> "Your shift check-in window has closed. Contact HR if you need an exception."
         NON_WORKING_DAY -> "Today is not a working day for your shift. Contact HR if you need an exception."

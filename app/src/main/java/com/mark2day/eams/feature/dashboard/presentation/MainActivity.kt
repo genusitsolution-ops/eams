@@ -55,6 +55,7 @@ import com.mark2day.eams.core.ui.BaseActivity
 import com.mark2day.eams.core.ui.clearTask
 import com.mark2day.eams.feature.attendance.model.AttendanceMode
 import com.mark2day.eams.feature.attendance.presentation.QrScanActivity
+import com.mark2day.eams.feature.auth.presentation.ChangePasswordActivity
 import com.mark2day.eams.feature.auth.presentation.LoginActivity
 import com.mark2day.eams.feature.leave.presentation.LeaveScreen
 import com.mark2day.eams.feature.leave.presentation.LeaveViewModel
@@ -96,6 +97,10 @@ class MainActivity : BaseActivity() {
                     onRequestLocationPermission = ::requestLocationPermission,
                     onMarkAttendance = ::startAttendance,
                     onFaceEnrollment = { startActivity(Intent(this, FaceEnrollmentActivity::class.java)) },
+                    onChangePassword = { hasPassword ->
+                        startActivity(ChangePasswordActivity.intent(this, forced = false, hasPassword = hasPassword,
+                            mobile = homeViewModel.state.value.profile?.mobile))
+                    },
                     onLogout = {
                         LocationTrackingService.stop(this)
                         homeViewModel.logout(::openLogin)
@@ -196,6 +201,7 @@ fun MainDashboardRoot(
     onRequestLocationPermission: () -> Unit,
     onMarkAttendance: (String) -> Unit,
     onFaceEnrollment: () -> Unit,
+    onChangePassword: (Boolean) -> Unit,
     onLogout: () -> Unit
 ) {
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -279,7 +285,9 @@ fun MainDashboardRoot(
                     },
                     onFaceEnrollment = onFaceEnrollment,
                     onRefresh = homeViewModel::refresh,
-                    onLogout = onLogout
+                    onLogout = onLogout,
+                    photo = homeState.photo,
+                    onChangePassword = onChangePassword
                 )
             }
 

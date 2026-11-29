@@ -56,6 +56,12 @@ object TimeUtils {
     fun todayApiDate(): String = LocalDate.now().format(apiDate)
 
     /** `net_minutes` → `7h 45m`. */
+    /** v1.2.0 — "m:ss" for short countdowns (password lock). */
+    fun formatCountdown(seconds: Int): String {
+        val s = seconds.coerceAtLeast(0)
+        return "%d:%02d".format(s / 60, s % 60)
+    }
+
     fun minutesToHours(minutes: Int?): String {
         if (minutes == null || minutes <= 0) return "0h 0m"
         return "${minutes / 60}h ${minutes % 60}m"

@@ -18,9 +18,14 @@ object ApiConstants {
     const val REFRESH_TOKEN = "auth/refresh-token"
     const val SESSION = "auth/session"
     const val LOGOUT = "auth/logout"
+    // v1.2.0 (API 1.3.0): password sign-in as an alternative to OTP
+    const val LOGIN_PASSWORD = "auth/login-password"
+    const val CHANGE_PASSWORD = "auth/change-password"
 
     // Profile & device
     const val PROFILE_ME = "profile/me"
+    /** The signed-in employee's own photo (image/jpeg); 404 when none. */
+    const val PROFILE_PHOTO = "profile/photo"
     const val DEVICE_STATUS = "device/status"
     const val DEVICE_SECOND_REQUEST = "device/second-request"
 
@@ -67,7 +72,7 @@ object ApiConstants {
 
     /** Endpoints called without a bearer token; a 401 from them is never a session expiry. */
     val PUBLIC_PATHS = listOf(
-        REQUEST_OTP, RESEND_OTP, VERIFY_OTP, REFRESH_TOKEN, APP_CONFIG, APP_VERSION_CHECK
+        REQUEST_OTP, RESEND_OTP, VERIFY_OTP, LOGIN_PASSWORD, REFRESH_TOKEN, APP_CONFIG, APP_VERSION_CHECK
     )
 
     const val PAGE_SIZE = 20

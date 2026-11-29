@@ -17,6 +17,7 @@ import com.mark2day.eams.core.location.tracking.TrackingStore
 import com.mark2day.eams.core.preferences.PreferenceManager
 import com.mark2day.eams.core.session.SessionEvent
 import com.mark2day.eams.core.session.SessionEvents
+import com.mark2day.eams.feature.auth.presentation.ChangePasswordActivity
 import com.mark2day.eams.feature.auth.presentation.DeviceVerificationActivity
 import com.mark2day.eams.feature.auth.presentation.LoginActivity
 import kotlinx.coroutines.launch
@@ -37,6 +38,9 @@ abstract class BaseActivity : ComponentActivity() {
 
     /** Splash and Login route by themselves and ignore session-expiry events. */
     protected open val routesSessionExpired: Boolean = true
+
+    /** v1.2.0 — Change Password overrides this so it does not relaunch itself. */
+    protected open val routesPasswordChange: Boolean = true
 
     private var updateDialog: AlertDialog? = null
 
@@ -66,6 +70,10 @@ abstract class BaseActivity : ComponentActivity() {
                 finish()
             }
             is SessionEvent.ForceUpdate -> showForceUpdate(event.minVersion)
+            SessionEvent.PasswordChangeRequired -> if (routesPasswordChange && preferences.hasSession()) {
+                startActivity(ChangePasswordActivity.intent(this, forced = true).clearTask())
+                finish()
+            }
         }
     }
 

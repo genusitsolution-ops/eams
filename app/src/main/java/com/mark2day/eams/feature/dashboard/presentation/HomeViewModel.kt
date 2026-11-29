@@ -62,6 +62,21 @@ class HomeViewModel @Inject constructor(
                     error = firstError?.userMessage()
                 )
             }
+            // v1.2.0 — photo after the profile, so a slow image never delays the attendance card.
+            p.dataOrNull()?.let { me -> loadPhoto(me) }
+        }
+    }
+
+    private fun loadPhoto(me: com.mark2day.eams.feature.profile.data.ProfileMe) {
+        if (me.photo?.available != true) {
+            profileRepository.clearPhotoCache()
+            _state.update { it.copy(photo = null) }
+            return
+        }
+        viewModelScope.launch {
+            val bmp = profileRepository.photo(me.employeeId, me.photo?.version)
+            // On a failed download keep whatever was shown before (or the default avatar).
+            if (bmp != null) _state.update { it.copy(photo = bmp) }
         }
     }
 

@@ -7,6 +7,9 @@ import com.mark2day.eams.core.network.ApiService
 import com.mark2day.eams.core.network.safeApiCall
 import com.mark2day.eams.core.preferences.PreferenceManager
 import com.mark2day.eams.feature.auth.model.AppConfig
+import com.mark2day.eams.feature.auth.model.ChangePasswordRequest
+import com.mark2day.eams.feature.auth.model.ChangePasswordResponse
+import com.mark2day.eams.feature.auth.model.PasswordLoginRequest
 import com.mark2day.eams.feature.auth.model.DeviceStatusResponse
 import com.mark2day.eams.feature.auth.model.RequestOtpRequest
 import com.mark2day.eams.feature.auth.model.RequestOtpResponse
@@ -58,16 +61,57 @@ class AuthRepository @Inject constructor(
                 )
             )
         }
-        if (result is ApiResult.Success) {
-            val data = result.data
-            val token = data?.token
-            if (!token.isNullOrBlank()) {
-                preferences.saveSession(token, data?.refreshToken, data?.scope)
-                preferences.saveProfileSummary(data.profile?.fullName, data.profile?.companyName)
-                preferences.setOtpVerified(true)
-            }
-        }
+        persistLogin(result, "OTP")
         return result
+    }
+
+    /**
+     * v1.2.0 — mobile + password sign-in (alternative to OTP). The server applies the same
+     * eligibility and device-binding rules; the password is sent once over HTTPS and never stored.
+     */
+    suspend fun loginWithPassword(mobile: String, password: String): ApiResult<VerifyOtpResponse> {
+        val result = safeApiCall {
+            api.loginPassword(
+                PasswordLoginRequest(
+                    mobile = mobile,
+                    password = password,
+                    deviceUuid = deviceUuid,
+                    deviceName = deviceInfo.deviceName,
+                    model = deviceInfo.model,
+                    manufacturer = deviceInfo.manufacturer,
+                    osVersion = deviceInfo.osVersion,
+                    appVersion = deviceInfo.appVersion,
+                    isRooted = deviceInfo.isRooted,
+                    isEmulator = deviceInfo.isEmulator
+                )
+            )
+        }
+        persistLogin(result, "PASSWORD")
+        return result
+    }
+
+    /** v1.2.0 — change own password (current is null when setting a first password after OTP). */
+    suspend fun changePassword(current: String?, new: String, confirm: String): ApiResult<ChangePasswordResponse> {
+        val result = safeApiCall { api.changePassword(ChangePasswordRequest(current, new, confirm)) }
+        if (result is ApiResult.Success) preferences.setMustChangePassword(false)
+        return result
+    }
+
+    fun mustChangePassword(): Boolean = preferences.mustChangePassword()
+
+    fun loginMethod(): String? = preferences.getLoginMethod()
+
+    /** Tokens are persisted only after a successful sign-in, whichever method was used. */
+    private fun persistLogin(result: ApiResult<VerifyOtpResponse>, method: String) {
+        if (result !is ApiResult.Success) return
+        val data = result.data
+        val token = data?.token
+        if (token.isNullOrBlank()) return
+        preferences.saveSession(token, data.refreshToken, data.scope)
+        preferences.saveProfileSummary(data.profile?.fullName, data.profile?.companyName)
+        preferences.setOtpVerified(true)
+        preferences.setLoginMethod(data.loginMethod ?: method)
+        preferences.setMustChangePassword(data.mustChangePassword == true)
     }
 
     suspend fun session(): ApiResult<SessionResponse> = safeApiCall { api.session() }

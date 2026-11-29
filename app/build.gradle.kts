@@ -25,10 +25,10 @@ android {
         applicationId = "com.mark2day.eams"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
+        versionCode = 4
         // Three-part version: the server compares it with version_compare() against
         // min_android_version (e.g. "1.0.0"); "1.0" would compare as older and force an update.
-        versionName = "1.1.1"
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = providers.gradleProperty("eamsApiBaseUrl").orElse("https://mark2day.com/api/v1/").get()

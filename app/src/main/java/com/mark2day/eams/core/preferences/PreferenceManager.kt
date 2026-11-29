@@ -74,6 +74,20 @@ class PreferenceManager @Inject constructor(
 
     fun getCompanyName(): String? = preferences.getString(KEY_COMPANY_NAME, null)
 
+    /** v1.2.0: set after a temporary-password sign-in, cleared once the employee sets their own. */
+    fun mustChangePassword(): Boolean = preferences.getBoolean(KEY_MUST_CHANGE_PASSWORD, false)
+
+    fun setMustChangePassword(value: Boolean) {
+        preferences.edit { putBoolean(KEY_MUST_CHANGE_PASSWORD, value) }
+    }
+
+    /** v1.2.0: `OTP` or `PASSWORD` — how the current session was opened. */
+    fun getLoginMethod(): String? = preferences.getString(KEY_LOGIN_METHOD, null)
+
+    fun setLoginMethod(method: String?) {
+        preferences.edit { if (method == null) remove(KEY_LOGIN_METHOD) else putString(KEY_LOGIN_METHOD, method) }
+    }
+
     /** Clears the session. The device UUID is kept: it identifies this installation for binding. */
     @Synchronized
     fun logout() {
@@ -85,6 +99,8 @@ class PreferenceManager @Inject constructor(
             remove(KEY_SCOPE)
             remove(KEY_EMPLOYEE_NAME)
             remove(KEY_COMPANY_NAME)
+            remove(KEY_MUST_CHANGE_PASSWORD)
+            remove(KEY_LOGIN_METHOD)
             putBoolean(KEY_OTP_VERIFIED, false)
         }
     }
@@ -98,5 +114,7 @@ class PreferenceManager @Inject constructor(
         const val KEY_OTP_VERIFIED = "otp_verified"
         const val KEY_EMPLOYEE_NAME = "employee_name"
         const val KEY_COMPANY_NAME = "company_name"
+        const val KEY_MUST_CHANGE_PASSWORD = "must_change_password"
+        const val KEY_LOGIN_METHOD = "login_method"
     }
 }

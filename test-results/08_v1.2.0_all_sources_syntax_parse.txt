@@ -1,0 +1,3 @@
+# v1.2.0 parse of all 82 Kotlin sources (no AndroidX/Compose/Hilt/Retrofit on the classpath)
+Total diagnostics: 6068 — all resolution/inference errors caused by the absent libraries
+Syntax errors (Expecting/Unexpected/unclosed): 0

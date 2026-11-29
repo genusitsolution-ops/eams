@@ -45,7 +45,9 @@ fun ProfileScreen(
     onLeaveHistory: () -> Unit,
     onFaceEnrollment: () -> Unit,
     onRefresh: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    photo: android.graphics.Bitmap? = null,
+    onChangePassword: (hasPassword: Boolean) -> Unit = {}
 ) {
     var showPersonal by rememberSaveable { mutableStateOf(true) }
     var showDevices by rememberSaveable { mutableStateOf(false) }
@@ -58,15 +60,7 @@ fun ProfileScreen(
         sheetPadding = 20.dp,
         headerContent = {
             Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF00E5FF)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF030D16), modifier = Modifier.size(50.dp))
-            }
+            com.mark2day.eams.core.ui.EmployeeAvatar(photo = photo, name = profile?.fullName, size = 90.dp)
             Spacer(modifier = Modifier.height(12.dp))
             Text(text = profile?.fullName ?: if (loading) "Loading…" else "--", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(
@@ -127,6 +121,14 @@ fun ProfileScreen(
                 icon = Icons.Default.Face,
                 statusText = face?.status,
                 onClick = onFaceEnrollment
+            )
+
+            // v1.2.0 — app password: change it, or set a first one after an OTP sign-in
+            val hasPassword = profile?.login?.passwordEnabled == true
+            ProfileMenuItem(
+                title = if (hasPassword) "Change Password" else "Set a Password",
+                icon = Icons.Default.Lock,
+                onClick = { onChangePassword(hasPassword) }
             )
 
             ProfileMenuItem(
@@ -191,7 +193,12 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
             title = { Text("Log out?") },
-            text = { Text("You will need an OTP to log in again.") },
+            text = {
+                Text(
+                    if (profile?.login?.passwordEnabled == true) "You will need an OTP or your password to log in again."
+                    else "You will need an OTP to log in again."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmLogout = false
