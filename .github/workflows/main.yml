@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -68,3 +68,37 @@ jobs:
             app/build/outputs/logs/**
           if-no-files-found: ignore
           retention-days: 7
+
+  # Publishes the built APK onto a dedicated branch so it can be fetched over plain git.
+  # Artifact storage is not reachable from every environment; a branch always is.
+  publish-apk:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: EAMS-Debug-APK
+          path: apk-in
+
+      - name: Push APK to the apk-dist branch
+        run: |
+          set -e
+          APK=$(find apk-in -name '*.apk' | head -1)
+          test -n "$APK"
+          mkdir -p /tmp/dist && cp "$APK" /tmp/dist/EAMS-v1.2.0-debug.apk
+          sha256sum /tmp/dist/EAMS-v1.2.0-debug.apk | tee /tmp/dist/SHA256.txt
+          cd /tmp/dist
+          git init -q
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          git checkout -q -b apk-dist
+          git add -A
+          git commit -q -m "EAMS v1.2.0 debug APK from run ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-dist
+          echo "pushed to branch apk-dist"
