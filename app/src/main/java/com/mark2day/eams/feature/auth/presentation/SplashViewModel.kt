@@ -2,6 +2,7 @@ package com.mark2day.eams.feature.auth.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mark2day.eams.core.branding.BrandingStore
 import com.mark2day.eams.core.network.ApiResult
 import com.mark2day.eams.core.network.ErrorCodes
 import com.mark2day.eams.feature.auth.data.AuthRepository
@@ -29,15 +30,34 @@ sealed interface SplashState {
  */
 @HiltViewModel
 class SplashViewModel @Inject constructor(
-    private val repository: AuthRepository
+    private val repository: AuthRepository,
+    private val brandingStore: BrandingStore
 ) : ViewModel() {
     private val _state = MutableStateFlow<SplashState>(SplashState.Checking)
     val state: StateFlow<SplashState> = _state.asStateFlow()
 
     init { start() }
 
+    /**
+     * Picks up the Super-Admin-managed in-app logo from `GET /app/config`.
+     *
+     * Runs alongside the launch checks and is never awaited: branding is cosmetic, so a slow or
+     * failing call must not delay the splash screen or block sign-in. The endpoint needs no
+     * authentication, so this works on the login path too. Until it returns, the previously
+     * cached logo is what the screen shows.
+     */
+    private fun refreshBranding() {
+        viewModelScope.launch {
+            when (val config = repository.appConfig()) {
+                is ApiResult.Success -> brandingStore.saveLogoUrl(config.data?.branding?.appLogoUrl)
+                is ApiResult.Failure -> Unit   // keep whatever is already cached
+            }
+        }
+    }
+
     fun start() {
         _state.value = SplashState.Checking
+        refreshBranding()
         viewModelScope.launch {
             when (val version = repository.versionCheck()) {
                 is ApiResult.Failure -> when {

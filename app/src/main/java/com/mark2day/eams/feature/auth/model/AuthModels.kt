@@ -117,7 +117,26 @@ data class AppConfig(
     @SerializedName("timezone") val timezone: String? = null,
     @SerializedName("otp") val otp: OtpConfig? = null,
     @SerializedName("verification") val verification: VerificationConfig? = null,
-    @SerializedName("providers") val providers: ProvidersConfig? = null
+    @SerializedName("providers") val providers: ProvidersConfig? = null,
+    /**
+     * Super-Admin-managed branding. Added in v1.3.0 — the server has returned this object since
+     * the branding feature shipped, but no build before v1.3.0 declared the field, so Gson
+     * silently discarded it and an uploaded app logo had no effect on any device.
+     */
+    @SerializedName("branding") val branding: BrandingConfig? = null
+)
+
+/**
+ * Branding URLs from `GET /app/config`. These are absolute (built from the server's APP_URL),
+ * so they can be fetched directly.
+ *
+ * `appLogoUrl` is the IN-APP logo only. The launcher icon is compiled into the APK and cannot
+ * be changed from the server at any version.
+ */
+data class BrandingConfig(
+    @SerializedName("app_logo_url") val appLogoUrl: String? = null,
+    @SerializedName("web_logo_url") val webLogoUrl: String? = null,
+    @SerializedName("is_custom") val isCustom: Boolean? = null
 )
 
 data class OtpConfig(
